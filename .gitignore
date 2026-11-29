@@ -1,0 +1,76 @@
+# --- OS-specific files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# --- Logs and temporary files ---
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+*.sw
+*.pyc
+*.pyo
+*.class
+*.jar
+*.war
+*.ear
+
+# --- Build and dependency directories ---
+node_modules/
+vendor/
+target/
+build/
+dist/
+out/
+__pycache__/
+*.egg-info/
+.eggs/
+.venv/
+env/
+.conda/
+.env
+.env.local
+.env.*
+
+# --- IDE and editor files ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.settings
+*.sublime-project
+*.sublime-workspace
+*.iml
+
+# --- Sensitive files ---
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cert
+*.conf
+*.config
+*.secret
+*.credentials
+*.password
+*.token
+*.private
+
+# --- Git-related ignored files ---
+.git/
+.gitmodules
+
+# --- Misc ---
+*.mdx
