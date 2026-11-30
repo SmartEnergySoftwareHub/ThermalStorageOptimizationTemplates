@@ -1,6 +1,6 @@
 # Thermal Storage Optimization Templates
 
-Templates of mixed-integer linear programming (MILP) optimization scripts for thermal energy storage (TES), written in Python with [Linopy](https://linopy.readthedocs.io/) and the [HiGHS](https://highs.dev/) solver.
+Templates of mixed-integer linear programming (MILP) optimization scripts for thermal energy storage (TES), written in Python with [Linopy](https://linopy.readthedocs.io/), [Pyomo](https://pyomo.readthedocs.io/), or [CasADi](https://web.casadi.org/) and the [HiGHS](https://highs.dev/) solver.
 
 ## Purpose
 
@@ -21,30 +21,48 @@ You need Python, the standalone HiGHS optimization solver, and the Python packag
    pip install highspy
    ```
 
-3. **Install Linopy:**
+3. **Install Linopy** (required only for the Linopy implementation):
 
    ```bash
    uv pip install linopy
    ```
 
    This command requires [uv](https://docs.astral.sh/uv/). If you do not use `uv`, install Linopy using your usual Python package-management workflow.
-4. **Install other common Python packages as needed.** The current template imports NumPy, pandas, Xarray, and Matplotlib in addition to Linopy:
+4. **Install Pyomo and CasADi with pip** (required for the Pyomo and CasADi implementations, respectively):
+
+   ```bash
+   pip install pyomo
+   pip install casadi
+   ```
+
+   Install only the framework required by the script you intend to run, or install all three frameworks to compare the equivalent implementations.
+5. **Install the other common Python packages as needed.** The scripts use NumPy, pandas, and Matplotlib; the Linopy script also imports Xarray:
 
    ```bash
    pip install numpy pandas xarray matplotlib
    ```
 
-The script prints the installed Linopy version and Linopy's available solvers when it starts. Check that output to confirm that HiGHS is available before troubleshooting the optimization itself.
+Each script checks or reports its framework and HiGHS solver setup when it starts. Check that output before troubleshooting the optimization itself.
 
 ## Chiller and chilled-water tank price arbitrage
 
-The current template is [`chiller_and_tank_thermal_storage_price_arbitrage.py`](chiller_and_tank_thermal_storage_price_arbitrage.py). From the repository root, run it with:
+Three scripts implement the **same chiller + chilled-water tank MILP optimization problem** using different Python optimization frameworks. They use the same input profiles, system parameters, decision variables, constraints, objective, HiGHS time limit, and output checks:
+
+| Optimization framework | Script |
+| --- | --- |
+| Linopy | [`chiller_and_tank_thermal_storage_price_arbitrage_linopy.py`](chiller_and_tank_thermal_storage_price_arbitrage_linopy.py) |
+| Pyomo | [`chiller_and_tank_thermal_storage_price_arbitrage_pyomo.py`](chiller_and_tank_thermal_storage_price_arbitrage_pyomo.py) |
+| CasADi | [`chiller_and_tank_thermal_storage_price_arbitrage_casadi.py`](chiller_and_tank_thermal_storage_price_arbitrage_casadi.py) |
+
+From the repository root, run the implementation you want with one of:
 
 ```bash
-python chiller_and_tank_thermal_storage_price_arbitrage.py
+python chiller_and_tank_thermal_storage_price_arbitrage_linopy.py
+python chiller_and_tank_thermal_storage_price_arbitrage_pyomo.py
+python chiller_and_tank_thermal_storage_price_arbitrage_casadi.py
 ```
 
-The script builds synthetic input profiles, formulates and solves the MILP, prints results and validation checks, and opens Matplotlib figures. No external data files are required.
+Each script builds synthetic input profiles, formulates and solves the MILP, prints results and validation checks, and opens Matplotlib figures. No external data files are required.
 
 ### Scenario and input profiles
 
@@ -113,7 +131,7 @@ minimize  Σt Δt × [price(t) × (P1(t) + P2(t)) / COP(t)
 
 The penalty is `$0.3333...` per kWh of unmet thermal energy, calculated as `$0.50/kWh × 2 / 3 COP`. Negative electricity prices are allowed by the example input profile, so the objective can reward electricity consumption during those periods. Cooling can also be shifted out of expensive-price periods by charging the tank in advance.
 
-The model is solved with **HiGHS using a 60-second time limit**. After solving, the script prints solver status, wall time, total objective value, electricity and penalty costs, total electricity consumption, served and unmet thermal energy, initial and final tank temperatures, tank temperature and SOC ranges, and the number of intervals spent in each mode. It also checks whether the solution reports successful completion within the time limit.
+All three scripts solve the model with **HiGHS using a 60-second time limit**. After solving, each script prints solver status, wall time, total objective value, electricity and penalty costs, total electricity consumption, served and unmet thermal energy, initial and final tank temperatures, tank temperature and SOC ranges, and the number of intervals spent in each mode. It also checks whether the solution reports successful completion within the time limit.
 
 ### Validation and plots
 
@@ -124,11 +142,11 @@ Two Matplotlib figures are displayed:
 1. Electricity price, tank and equipment-room temperatures, and operating mode over time.
 2. The three optimized thermal power paths, served and unmet load, chiller electrical consumption, and tank SOC.
 
-These plots are displayed interactively; the script does not automatically save them to disk or write result files. The current example is a **fixed 48-hour price-arbitrage optimization**, not a rolling MPC simulation. To use it as an MPC template, supply updated measurements and forecasts and re-solve it at each control update in the surrounding application.
+These plots are displayed interactively; the scripts do not automatically save them to disk or write result files. The current example is a **fixed 48-hour price-arbitrage optimization**, not a rolling MPC simulation. To use it as an MPC template, supply updated measurements and forecasts and re-solve it at each control update in the surrounding application.
 
 ### Interpreting the dispatch for a real system
 
-The optimized modes describe the model's discrete operating combinations, but they should **not be sent directly to physical equipment as a fixed 15-minute control schedule**. In hybrid modes 3 and 5, the model allows any split of thermal power between two simultaneous paths, whereas an actual system may produce a different split. The script therefore recommends using the optimized tank-temperature trajectory as the target for the real system and allowing its local controls to select the necessary modes and transition times.
+The optimized modes describe the model's discrete operating combinations, but they should **not be sent directly to physical equipment as a fixed 15-minute control schedule**. In hybrid modes 3 and 5, the model allows any split of thermal power between two simultaneous paths, whereas an actual system may produce a different split. Each script therefore recommends using the optimized tank-temperature trajectory as the target for the real system and allowing its local controls to select the necessary modes and transition times.
 
 More Python script templates for other thermal energy storage configurations will be added soon!
 
